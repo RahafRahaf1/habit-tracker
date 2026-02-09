@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Habit Tracker Pro+</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+--bg:#0f0f1a;
+--card:#1b1b2f;
+--accent:#00ffe7;
+--text:#fff;
+}
+
+body{
+margin:0;
+font-family:sans-serif;
+background:var(--bg);
+color:var(--text);
+}
+
+header{
+text-align:center;
+padding:20px;
+font-size:26px;
+font-weight:bold;
+color:var(--accent);
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:var(--card);
+padding:15px;
+margin:10px 0;
+border-radius:14px;
+box-shadow:0 0 15px #000;
+}
+
+input,select,button{
+padding:8px;
+border-radius:8px;
+border:none;
+margin:4px;
+}
+
+button{
+background:var(--accent);
+font-weight:bold;
+cursor:pointer;
+}
+
+.habit{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:10px;
+margin:6px 0;
+background:#2a2a45;
+border-radius:10px;
+}
+
+.progress{
+height:6px;
+background:#333;
+margin-top:6px;
+border-radius:6px;
+overflow:hidden;
+}
+
+.bar{
+height:100%;
+background:var(--accent);
+}
+
+.stats{
+display:flex;
+justify-content:space-around;
+flex-wrap:wrap;
+font-size:14px;
+}
+
+.badge{
+background:gold;
+color:#000;
+padding:4px 8px;
+border-radius:12px;
+margin:3px;
+}
+
+canvas{
+background:#111;
+border-radius:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>🔥 Habit Tracker Pro+</header>
+
+<div class="container">
+
+<div class="card">
+<select id="lang">
+<option value="en">English</option>
+<option value="ar">العربية</option>
+</select>
+</div>
+
+<div class="card">
+<input id="name" placeholder="Habit name">
+<select id="freq">
+<option value="daily">Daily</option>
+<option value="weekly">Weekly</option>
+<option value="monthly">Monthly</option>
+<option value="yearly">Yearly</option>
+</select>
+<input id="goal" type="number" placeholder="Goal" value="1">
+<button onclick="addHabit()">Add</button>
+</div>
+
+<div class="card" id="habitList"></div>
+
+<div class="card stats">
+<div>⭐ Points: <span id="points">0</span></div>
+<div>🔥 Streak: <span id="streak">0</span></div>
+<div>🏆 Level: <span id="level">1</span></div>
+</div>
+
+<div class="card">
+<h3>📊 Progress</h3>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>🏅 Rewards</h3>
+<div id="badges"></div>
+</div>
+
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem("tracker"))||{
+habits:[],points:0,streak:0,level:1,history:[]
+};
+
+function save(){
+localStorage.setItem("tracker",JSON.stringify(data));
+}
+
+function addHabit(){
+let name=document.getElementById("name").value;
+let goal=parseInt(document.getElementById("goal").value);
+let freq=document.getElementById("freq").value;
+
+if(!name)return;
+
+data.habits.push({name,goal,freq,count:0});
+save();
+render();
+}
+
+function complete(i){
+let h=data.habits[i];
+h.count++;
+data.points+=5;
+data.streak++;
+
+data.history.push(data.points);
+
+if(data.points>=data.level*100){
+data.level++;
+alert("LEVEL UP 🔥");
+}
+
+save();
+render();
+}
+
+function del(i){
+data.habits.splice(i,1);
+save();
+render();
+}
+
+function render(){
+let box=document.getElementById("habitList");
+box.innerHTML="";
+
+data.habits.forEach((h,i)=>{
+let percent=(h.count/h.goal)*100;
+
+box.innerHTML+=`
+<div class="habit">
+<div>
+<b>${h.name}</b> (${h.freq})
+<div class="progress">
+<div class="bar" style="width:${percent}%"></div>
+</div>
+</div>
+<div>
+<button onclick="complete(${i})">✔</button>
+<button onclick="del(${i})">✖</button>
+</div>
+</div>
+`;
+});
+
+document.getElementById("points").innerText=data.points;
+document.getElementById("streak").innerText=data.streak;
+document.getElementById("level").innerText=data.level;
+
+renderBadges();
+renderChart();
+}
+
+function renderBadges(){
+let b=document.getElementById("badges");
+b.innerHTML="";
+[100,300,700,1500].forEach(v=>{
+if(data.points>=v)
+b.innerHTML+=`<span class="badge">🏆 ${v}</span>`;
+});
+}
+
+function renderChart(){
+let ctx=document.getElementById("chart");
+
+new Chart(ctx,{
+type:'line',
+data:{
+labels:data.history.map((_,i)=>i+1),
+datasets:[{data:data.history}]
+},
+options:{plugins:{legend:{display:false}}}
+});
+}
+
+render();
+</script>
+
+</body>
+</html>
